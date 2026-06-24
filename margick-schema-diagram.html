@@ -1,0 +1,1936 @@
+<title>Margick Commerce — Database Architecture</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0A0F1E;
+    --panel:     #111827;
+    --panel2:    #1A2340;
+    --border:    #243052;
+    --blue:      #2D6BE4;
+    --teal:      #00C9A7;
+    --gold:      #F5A623;
+    --muted:     #6B7A99;
+    --text:      #E8EEFF;
+    --text-dim:  #9AAAC4;
+    --radius:    6px;
+
+    --l0: #F5A623; /* ctrl  */
+    --l1: #9B59B6; /* iam   */
+    --l2: #2D6BE4; /* meta  */
+    --l3: #E74C3C; /* es    */
+    --l4: #00C9A7; /* cc    */
+    --l5: #27AE60; /* proj  */
+    --l6: #E67E22; /* bldr  */
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  nav {
+    width: 220px;
+    min-width: 220px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .nav-brand {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .nav-brand .logo {
+    font-family: 'JB', monospace;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .nav-brand h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 4px;
+    line-height: 1.3;
+  }
+
+  .nav-section {
+    padding: 4px 0;
+  }
+  .nav-label {
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 20px 4px;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 20px;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color .15s, background .15s;
+    border-left: 2px solid transparent;
+  }
+  nav a:hover {
+    color: var(--text);
+    background: var(--panel2);
+  }
+  nav a.active {
+    color: var(--text);
+    background: var(--panel2);
+  }
+  .nav-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .nav-no { font-size: 10px; color: var(--muted); font-family: 'JB', monospace; }
+
+  /* ── MAIN ── */
+  main {
+    flex: 1;
+    padding: 48px 56px;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .page-header {
+    margin-bottom: 52px;
+  }
+  .page-eyebrow {
+    font-family: 'JB', monospace;
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 12px;
+  }
+  .page-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .page-subtitle {
+    margin-top: 12px;
+    font-size: 15px;
+    color: var(--text-dim);
+    max-width: 580px;
+  }
+  .meta-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JB', monospace;
+  }
+  .meta-item span { color: var(--text-dim); }
+
+  /* ── CANVAS DIAGRAM ── */
+  .diagram-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 32px;
+    margin-bottom: 56px;
+    overflow-x: auto;
+  }
+  .diagram-wrap h3 {
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-family: 'JB', monospace;
+  }
+  canvas { display: block; }
+
+  /* ── SECTIONS ── */
+  .layer-section {
+    margin-bottom: 60px;
+    scroll-margin-top: 32px;
+  }
+
+  .layer-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .layer-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .layer-num {
+    font-family: 'JB', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--muted);
+  }
+  .layer-icon {
+    width: 42px; height: 42px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JB', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .layer-info h2 {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .layer-info .prefix {
+    font-family: 'JB', monospace;
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .layer-info p {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    max-width: 600px;
+  }
+
+  /* ── TABLE GRID ── */
+  .table-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .table-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    transition: border-color .15s;
+  }
+  .table-card:hover { border-color: var(--blue); }
+  .table-name {
+    font-family: 'JB', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .table-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .table-cols {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 10px;
+  }
+  .col-chip {
+    font-family: 'JB', monospace;
+    font-size: 10px;
+    background: var(--panel2);
+    color: var(--text-dim);
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+  .col-chip.pk  { border-color: var(--gold); color: var(--gold); }
+  .col-chip.fk  { border-color: var(--blue); color: #7BA9F5; }
+  .col-chip.json{ border-color: var(--teal); color: var(--teal); }
+
+  /* ── KEY CONCEPT BLOCKS ── */
+  .concept {
+    background: var(--panel2);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .concept.teal { border-left-color: var(--teal); }
+  .concept.red  { border-left-color: var(--l3); }
+  .concept.gold { border-left-color: var(--gold); }
+  .concept h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .concept p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.55;
+  }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #060C1A;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin: 16px 0;
+    overflow-x: auto;
+    font-family: 'JB', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .code-block .c  { color: #4A5C7A; }   /* comment */
+  .code-block .kw { color: #7BA9F5; }   /* keyword */
+  .code-block .tb { color: var(--teal); } /* table name */
+  .code-block .co { color: var(--gold); } /* column */
+  .code-block .ty { color: #C792EA; }   /* type */
+  .code-block .st { color: #C3E88D; }   /* string */
+  .code-block .nu { color: #F78C6C; }   /* number */
+  .code-block .op { color: var(--text-dim); } /* operator */
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    margin: 16px 0;
+    font-size: 12px;
+    font-family: 'JB', monospace;
+  }
+  .flow-step {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .flow-step.hi { border-color: var(--teal); color: var(--teal); }
+  .flow-arrow {
+    color: var(--muted);
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  /* ── DIVIDER ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  /* ── SUMMARY TABLE ── */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    overflow-x: auto;
+    display: block;
+  }
+  .summary-table th {
+    background: var(--panel2);
+    color: var(--muted);
+    font-family: 'JB', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .summary-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    vertical-align: top;
+  }
+  .summary-table tr:hover td { background: var(--panel2); }
+  .summary-table .mono { font-family: 'JB', monospace; font-size: 12px; }
+  .dot-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* ── DEPENDENCY LEGEND ── */
+  .dep-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .dep-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-family: 'JB', monospace;
+  }
+  .dep-key { color: var(--text); min-width: 80px; }
+  .dep-arrow { color: var(--muted); }
+  .dep-vals { color: var(--text-dim); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<nav id="sidebar">
+  <div class="nav-brand">
+    <div class="logo">Margick Commerce</div>
+    <h2>Database Architecture</h2>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <a href="#overview"><span class="nav-dot" style="background:#4A5C7A"></span>Architecture map</a>
+    <a href="#erd"><span class="nav-dot" style="background:#4A5C7A"></span>ERD Diagram</a>
+    <a href="#generalization"><span class="nav-dot" style="background:#27AE60"></span>Process Generalization</a>
+    <a href="#summary"><span class="nav-dot" style="background:#4A5C7A"></span>Layer summary</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Layers</div>
+    <a href="#l0"><span class="nav-dot" style="background:var(--l0)"></span><span class="nav-no">L0</span> Control Plane</a>
+    <a href="#l1"><span class="nav-dot" style="background:var(--l1)"></span><span class="nav-no">L1</span> Identity / RBAC</a>
+    <a href="#l2"><span class="nav-dot" style="background:var(--l2)"></span><span class="nav-no">L2</span> EAV Metadata</a>
+    <a href="#l3"><span class="nav-dot" style="background:var(--l3)"></span><span class="nav-no">L3</span> Event Store</a>
+    <a href="#l4"><span class="nav-dot" style="background:var(--l4)"></span><span class="nav-no">L4</span> Commerce Core</a>
+    <a href="#l5"><span class="nav-dot" style="background:var(--l5)"></span><span class="nav-no">L5</span> Projections</a>
+    <a href="#l6"><span class="nav-dot" style="background:var(--l6)"></span><span class="nav-no">L6</span> Builder Link</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Industries</div>
+    <a href="#industries"><span class="nav-dot" style="background:#4A5C7A"></span>Seed data</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- PAGE HEADER -->
+  <div class="page-header" id="overview">
+    <div class="page-eyebrow">margick-generic-schema.sql</div>
+    <h1 class="page-title">Database Architecture<br>7-Layer Schema</h1>
+    <p class="page-subtitle">
+      Kiến trúc EAV Metadata · Keycloak RBAC · Event Sourcing / CQRS.<br>
+      Một control DB trung tâm + N per-site DB riêng cho mỗi tenant.
+    </p>
+    <div class="meta-row">
+      <div class="meta-item">Engine <span>InnoDB · utf8mb4</span></div>
+      <div class="meta-item">Target <span>MySQL 8.0.16+ / MariaDB 10.4+</span></div>
+      <div class="meta-item">DB <span>margick_control + margick_site_template</span></div>
+    </div>
+  </div>
+
+  <!-- FULL SCHEMA PROPERTIES TABLE -->
+  <div style="margin-bottom:56px; scroll-margin-top:32px;">
+    <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'JB',monospace;margin-bottom:16px;">Full Properties Reference</div>
+    <div style="overflow-x:auto; font-size:12px;">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th style="width:150px;">Table</th>
+            <th style="width:200px;">Key Columns</th>
+            <th style="width:300px;">Purpose</th>
+            <th style="width:100px;">Layer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:rgba(245,166,35,0.05);">
+            <td class="mono">meta_entity_definitions</td>
+            <td class="mono">entity_type (PK), module_key, config_json</td>
+            <td>Define loại entity (product, course, service...); flags: is_sellable, is_bookable, has_inventory</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(45,107,228,0.05);">
+            <td class="mono">meta_field_definitions ★</td>
+            <td class="mono">field_id (PK), entity_type, field_type, keycloak_attr_ref, compute_expr</td>
+            <td>Define schema per entity_type; support computed fields, Keycloak mapping, visibility rules</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(45,107,228,0.05);">
+            <td class="mono">meta_field_constraints</td>
+            <td class="mono">field_id FK, constraint_type (required|unique|regex|range)</td>
+            <td>Reusable validation constraints thay vì hardcode</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(45,107,228,0.05);">
+            <td class="mono">meta_keycloak_attribute_mappings ★</td>
+            <td class="mono">field_id FK, keycloak_claim_name, transform_expr</td>
+            <td>Auto-populate fields từ JWT claims (preferred_industry, tier, department...)</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(230,78,60,0.05);">
+            <td class="mono">meta_action_definitions ◆</td>
+            <td class="mono">action_key (PK), entity_type, from_states, to_state, segment_rules, required_perms</td>
+            <td>State machine definition tổng quát; support Keycloak conditions, segment-based rules</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(230,78,60,0.05);">
+            <td class="mono">meta_action_transitions</td>
+            <td class="mono">action_id FK, from_state, to_state, effects_json</td>
+            <td>Explicit state transitions với guard conditions + side_effects</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(39,174,96,0.05);">
+            <td class="mono">meta_segments ◆</td>
+            <td class="mono">segment_key (PK), definition_json (keycloak_attr | spent_amount | order_count)</td>
+            <td>Define segment tổng quát (vip, enterprise, regular) dựa trên keycloak tier hoặc behavior</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(39,174,96,0.05);">
+            <td class="mono">meta_computed_fields</td>
+            <td class="mono">field_id FK, compute_type (expression|event_agg), compute_expr, dependencies</td>
+            <td>Formula engine: final_price = base_price * (1 - discount%), qty_available = on_hand - reserved</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(39,174,96,0.05);">
+            <td class="mono">meta_validation_rules ◆</td>
+            <td class="mono">rule_key (PK), rule_type (regex|range|enum|keycloak_attr), rule_expr</td>
+            <td>Reusable validation ruleset; apply to fields via meta_field_validations M:N</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(0,201,167,0.05);">
+            <td class="mono">meta_pricing_rules ★◆</td>
+            <td class="mono">entity_type, entity_id, rule_type, condition_json (segment|keycloak_attr|qty), priority</td>
+            <td>Pricing engine driven by segment, Keycloak tier, volume; priority-based multi-level rules</td>
+            <td>L2</td>
+          </tr>
+          <tr style="background:rgba(155,89,182,0.05);">
+            <td class="mono">iam_users</td>
+            <td class="mono">id (PK), keycloak_sub (UNIQUE), keycloak_realm, wp_user_id</td>
+            <td>Bridge Keycloak → per-site identity; no password (Keycloak is SSoT)</td>
+            <td>L1</td>
+          </tr>
+          <tr style="background:rgba(155,89,182,0.05);">
+            <td class="mono">iam_user_roles ★</td>
+            <td class="mono">user_id FK, role_id FK, context_type, context_id, expires_at</td>
+            <td>Fine-grained RBAC: role可以 scoped per entity_type, per location, per course</td>
+            <td>L1</td>
+          </tr>
+          <tr style="background:rgba(230,78,60,0.05);">
+            <td class="mono">es_events</td>
+            <td class="mono">event_id (UNIQUE), event_name, aggregate_type, aggregate_id, correlation_id, payload (JSON)</td>
+            <td>Append-only event stream; nguồn sự thật tuyệt đối cho state changes</td>
+            <td>L3</td>
+          </tr>
+          <tr style="background:rgba(0,201,167,0.05);">
+            <td class="mono">cc_orders, cc_order_items</td>
+            <td class="mono">order_id (PK), entity_type (polymorphic), entity_id, grand_total</td>
+            <td>Thin polymorphic layer; không biết entity_type cụ thể (product|course|service)</td>
+            <td>L4</td>
+          </tr>
+          <tr style="background:rgba(39,174,96,0.05);">
+            <td class="mono">proj_order_state, proj_entity_published</td>
+            <td class="mono">order_id/entity_id (PK), status, grand_total, search_text (FULLTEXT)</td>
+            <td>Read models tính từ events; có thể rebuild bất kỳ lúc nào</td>
+            <td>L5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:11px; color:var(--text-dim); margin-top:12px;">
+      <strong style="color:var(--teal);">★ Keycloak-aware</strong> = intergrate với JWT claims hoặc token attributes.
+      <strong style="color:var(--l5);">◆ Logic generalization</strong> = business logic driven by metadata, không hardcode.
+    </p>
+  </div>
+
+  <!-- CANVAS DIAGRAM -->
+  <div class="diagram-wrap">
+    <h3>Architecture Flow</h3>
+    <canvas id="arch" width="820" height="320"></canvas>
+  </div>
+
+  <!-- ERD DIAGRAM -->
+  <div class="diagram-wrap" id="erd" style="margin-bottom:56px; scroll-margin-top:32px;">
+    <h3>Entity Relationship Diagram (7-Layer Schema)</h3>
+    <p style="font-size:12px; color:var(--text-dim); margin-bottom:20px;">
+      <strong style="color:var(--text)">Layout tách layer:</strong>
+      Mỗi layer hiển thị riêng để tránh overlap. Bảng được sắp xếp 2 cột; mũi tên cross-layer nối các table giữa layers.
+    </p>
+    <div style="overflow-x:auto;">
+      <canvas id="erd-canvas" width="1800" height="1800"></canvas>
+    </div>
+    <p style="font-size:11px; color:var(--text-dim); margin-top:16px;">
+      <strong style="color:var(--text)">Legend:</strong>
+      <span style="color:#F5A623;">■ L0</span> •
+      <span style="color:#9B59B6;">■ L1</span> •
+      <span style="color:#2D6BE4;">■ L2</span> •
+      <span style="color:#E74C3C;">■ L3</span> •
+      <span style="color:#00C9A7;">■ L4</span> •
+      <span style="color:#00C9A7;">━━➤</span> = FK 1:N •
+      <span style="color:#E74C3C;">┈┈➤</span> = Self-ref/Polymorphic •
+      🔑 = PK
+    </p>
+  </div>
+
+  <hr>
+
+  <!-- PROCESS GENERALIZATION SECTION -->
+  <section class="layer-section" style="scroll-margin-top:32px;">
+    <div style="margin-bottom:24px;">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'JB',monospace;margin-bottom:8px;">Architecture</div>
+      <h2 style="font-size:21px;font-weight:700;">Process Generalization — Beyond EAV</h2>
+      <p style="font-size:14px;color:var(--text-dim);margin-top:8px;">
+        Schema không chỉ lưu data, mà còn lưu luôn <strong>logic generalization</strong>:
+        process definition, state machine, validation rules, computed fields, segment rules — mọi thứ metadata-driven.
+      </p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px;">
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:20px;">
+        <h3 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">1. State Machine (meta_action_*)</h3>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+          Mỗi business action định nghĩa state transitions, preconditions, side_effects, required permissions.
+          <br><code style="color:var(--teal); font-size:11px;">place_order: pending → placed → paid → completed</code>
+          <br>Support Keycloak attributes trong conditions.
+        </p>
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:20px;">
+        <h3 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">2. Segment Rules (meta_segments)</h3>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+          Thay vì hardcode "vip/regular" ở mọi nơi, segment được define 1 lần dựa trên keycloak tier, purchase history.
+          <br>Tự động được áp dụng trong pricing, visibility, action transitions.
+        </p>
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:20px;">
+        <h3 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">3. Computed Fields (meta_computed_fields)</h3>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+          Fields có thể tính từ SQL expression: <code style="color:var(--teal); font-size:11px;">final_price = base_price * (1 - discount%)</code>
+          <br>Support dependencies + caching.
+        </p>
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:20px;">
+        <h3 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">4. Validation Rules (meta_validation_*)</h3>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+          Constraints tách ra thành reusable validation rules thay vì hardcode.
+          <br>Support regex, range, enum, keycloak_attr checks.
+        </p>
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:20px;">
+        <h3 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">5. Keycloak Integration (meta_keycloak_*)</h3>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+          JWT claims tự động map sang fields via <code style="color:var(--teal); font-size:11px;">meta_keycloak_attribute_mappings</code>.
+          <br>Support claim extraction, transformation, defaults.
+        </p>
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:20px;">
+        <h3 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">6. Pricing Rules (meta_pricing_rules ★)</h3>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+          Giá không hardcode — driven bởi segment, keycloak tier, quantity, time-based rules.
+          <br>Priority-based, active date range, apply per-entity-type hoặc per-entity.
+        </p>
+      </div>
+    </div>
+
+    <div style="margin-top:32px; background:var(--panel2); border-left:3px solid var(--teal); padding:16px 20px; border-radius:0 6px 6px 0;">
+      <h4 style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">💡 Generalization Pattern</h4>
+      <p style="font-size:12px; color:var(--text-dim); line-height:1.6;">
+        <strong>Traditional (hardcoded):</strong> Code định nghĩa pricing → retail giá này, edu giá kia.<br>
+        <strong>Generalized (metadata):</strong> <code>meta_pricing_rules</code> define ALL pricing logic, app chỉ read + apply.<br>
+        <strong>Result:</strong> Thêm ngành mới = insert rows, không cần code change.
+      </p>
+    </div>
+  </section>
+
+  <hr>
+  </div>
+
+  <!-- SUMMARY TABLE -->
+  <div id="summary" style="margin-bottom:56px; scroll-margin-top:32px;">
+    <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'JB',monospace;margin-bottom:16px;">Layer overview</div>
+    <div style="overflow-x:auto;">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Layer</th>
+            <th>Prefix</th>
+            <th>Tên</th>
+            <th>DB</th>
+            <th>Mục đích</th>
+            <th>Đặc điểm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l0)"></span>L0</span></td>
+            <td class="mono">ctrl_*</td>
+            <td>Control Plane</td>
+            <td class="mono">margick_control</td>
+            <td>Tenant registry, billing, provisioning, migrations</td>
+            <td>1 instance duy nhất toàn hệ thống</td>
+          </tr>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l1)"></span>L1</span></td>
+            <td class="mono">iam_*</td>
+            <td>Identity / RBAC</td>
+            <td class="mono">per-site</td>
+            <td>Keycloak bridge, roles, permissions</td>
+            <td>Không lưu password — Keycloak là nguồn sự thật</td>
+          </tr>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l2)"></span>L2</span></td>
+            <td class="mono">meta_*</td>
+            <td>EAV Metadata</td>
+            <td class="mono">per-site</td>
+            <td>Định nghĩa entity/field/action động theo ngành</td>
+            <td>Thay thế bảng hardcode từng ngành</td>
+          </tr>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l3)"></span>L3</span></td>
+            <td class="mono">es_*</td>
+            <td>Event Store</td>
+            <td class="mono">per-site</td>
+            <td>Append-only audit trail, nguồn sự thật tuyệt đối</td>
+            <td>Không UPDATE, không DELETE</td>
+          </tr>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l4)"></span>L4</span></td>
+            <td class="mono">cc_*</td>
+            <td>Commerce Core</td>
+            <td class="mono">per-site</td>
+            <td>Order, cart, payment, booking — polymorphic</td>
+            <td>Thin layer, không biết ngành cụ thể</td>
+          </tr>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l5)"></span>L5</span></td>
+            <td class="mono">proj_*</td>
+            <td>Projections</td>
+            <td class="mono">per-site</td>
+            <td>Read models tính từ event stream</td>
+            <td>Có thể DROP và rebuild bất kỳ lúc nào</td>
+          </tr>
+          <tr>
+            <td><span class="dot-badge"><span class="dot" style="background:var(--l6)"></span>L6</span></td>
+            <td class="mono">bldr_*</td>
+            <td>Builder Link</td>
+            <td class="mono">per-site</td>
+            <td>WP content ↔ data bindings</td>
+            <td>Template không cần viết code</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ═══ LAYER 0 ═══ -->
+  <section class="layer-section" id="l0">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l0);">L0</div>
+      </div>
+      <div class="layer-info">
+        <h2>Control Plane</h2>
+        <div class="prefix" style="color:var(--l0);">ctrl_* · margick_control</div>
+        <p>Não trung tâm của toàn hệ thống SaaS. Không bán hàng — chỉ quản trị tenant, hạ tầng, module và migration. Chạy 1 instance duy nhất.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card">
+        <div class="table-name">ctrl_plans</div>
+        <div class="table-desc">Gói dịch vụ: Starter / Pro / Enterprise. Giới hạn số sản phẩm, module được dùng, feature flags.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">code</span>
+          <span class="col-chip">price_monthly</span>
+          <span class="col-chip json">limits_json</span>
+          <span class="col-chip json">features_json</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">ctrl_module_catalog</div>
+        <div class="table-desc">Registry các module (core, retail, fnb…) và quan hệ phụ thuộc. Provisioner đọc đây để cài đúng thứ tự.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">module_key</span>
+          <span class="col-chip json">depends_on</span>
+          <span class="col-chip">migrations_uri</span>
+          <span class="col-chip">schema_hash</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">ctrl_template_catalog</div>
+        <div class="table-desc">1000–2000 template config theo ngành. Mỗi template là JSON manifest, không phải file code.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">template_code</span>
+          <span class="col-chip">industry</span>
+          <span class="col-chip json">manifest_json</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">ctrl_tenants</div>
+        <div class="table-desc">Mỗi khách hàng mua website = 1 tenant. Lưu DSN kết nối đến DB riêng của site đó.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">slug</span>
+          <span class="col-chip">db_dsn</span>
+          <span class="col-chip">industry_main</span>
+          <span class="col-chip fk">plan_id FK</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">ctrl_subscriptions</div>
+        <div class="table-desc">Billing theo chu kỳ. Ghi lại subscription active/past_due/cancelled của từng tenant.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip fk">tenant_id FK</span>
+          <span class="col-chip fk">plan_id FK</span>
+          <span class="col-chip">current_period_end</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">ctrl_provisioning_jobs</div>
+        <div class="table-desc">Hàng đợi tạo site mới. Mỗi job ghi từng bước (steps_json) để resume nếu lỗi giữa chừng.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip fk">tenant_id FK</span>
+          <span class="col-chip">status</span>
+          <span class="col-chip json">steps_json</span>
+        </div>
+      </div>
+      <div class="table-card" style="border-color:var(--gold);">
+        <div class="table-name" style="color:var(--gold);">ctrl_migrations_ledger ★</div>
+        <div class="table-desc">Nguồn sự thật: DB nào đã apply version nào. Chìa khóa để scale N site an toàn.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip fk">tenant_id FK</span>
+          <span class="col-chip">module_key</span>
+          <span class="col-chip">version</span>
+          <span class="col-chip">status</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept gold">
+      <h4>Tại sao ctrl_migrations_ledger là bảng quan trọng nhất?</h4>
+      <p>Khi bạn có 500 site với các phiên bản schema khác nhau, đây là cách duy nhất để biết "site A đang ở core v1.2, retail v1.1" mà không cần kết nối vào từng DB. Provisioner đọc ledger này trước khi chạy bất kỳ migration nào, đảm bảo không bao giờ apply 2 lần.</p>
+    </div>
+
+    <div class="dep-grid">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'JB',monospace;margin-bottom:4px;">Module dependency order</div>
+      <div class="dep-row"><span class="dep-key" style="color:var(--teal)">core</span><span class="dep-arrow">→</span><span class="dep-vals">không phụ thuộc gì</span></div>
+      <div class="dep-row"><span class="dep-key">retail</span><span class="dep-arrow">→</span><span class="dep-vals">core</span></div>
+      <div class="dep-row"><span class="dep-key">fnb</span><span class="dep-arrow">→</span><span class="dep-vals">core, retail</span></div>
+      <div class="dep-row"><span class="dep-key">booking</span><span class="dep-arrow">→</span><span class="dep-vals">core</span></div>
+      <div class="dep-row"><span class="dep-key">beauty</span><span class="dep-arrow">→</span><span class="dep-vals">core, booking</span></div>
+      <div class="dep-row"><span class="dep-key">edu</span><span class="dep-arrow">→</span><span class="dep-vals">core, booking</span></div>
+    </div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ LAYER 1 ═══ -->
+  <section class="layer-section" id="l1">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l1);">L1</div>
+      </div>
+      <div class="layer-info">
+        <h2>Identity / RBAC</h2>
+        <div class="prefix" style="color:var(--l1);">iam_* · per-site DB</div>
+        <p>Keycloak là nguồn sự thật về identity. Schema này chỉ lưu mapping user, roles, permissions, và synced attributes — không lưu password.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card">
+        <div class="table-name">iam_users</div>
+        <div class="table-desc">Ánh xạ Keycloak subject UUID → per-site identity. Mỗi user có 1 keycloak_sub duy nhất.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">keycloak_sub</span>
+          <span class="col-chip">keycloak_realm</span>
+          <span class="col-chip">wp_user_id</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">iam_user_attributes</div>
+        <div class="table-desc">Sync claims từ Keycloak JWT token (tier, locale, preferred_industry…). Cập nhật mỗi lần login.</div>
+        <div class="table-cols">
+          <span class="col-chip fk">user_id FK</span>
+          <span class="col-chip">attr_key</span>
+          <span class="col-chip">attr_value</span>
+          <span class="col-chip">source</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">iam_roles</div>
+        <div class="table-desc">Định nghĩa role: super_admin / admin / manager / staff / customer / guest.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">code</span>
+          <span class="col-chip">scope</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">iam_user_roles</div>
+        <div class="table-desc">Gán role cho user. context_type+context_id cho phép fine-grained: chỉ có quyền tại chi nhánh X, khóa học Y.</div>
+        <div class="table-cols">
+          <span class="col-chip fk">user_id FK</span>
+          <span class="col-chip fk">role_id FK</span>
+          <span class="col-chip">context_type</span>
+          <span class="col-chip">expires_at</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">iam_permissions</div>
+        <div class="table-desc">Định nghĩa permission dạng resource:action. Ví dụ: order:cancel, entity:publish, booking:confirm.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">code</span>
+          <span class="col-chip">resource_type</span>
+          <span class="col-chip">action</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">iam_permission_audit</div>
+        <div class="table-desc">Log ai cấp/thu quyền gì và khi nào. Immutable audit trail cho compliance.</div>
+        <div class="table-cols">
+          <span class="col-chip">actor_id</span>
+          <span class="col-chip">action</span>
+          <span class="col-chip">target_type</span>
+          <span class="col-chip">created_at</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept">
+      <h4>Context-based RBAC</h4>
+      <p>Thay vì <code style="color:var(--teal)">IF user.role == 'admin'</code>, hệ thống check qua join 3 bảng: user_roles → role_permissions → permissions. <code style="color:var(--teal)">context_type = 'branch'</code> nghĩa là quyền chỉ có tại chi nhánh cụ thể. Giảng viên A chỉ có quyền <code style="color:var(--teal)">lesson:create</code> trên khóa học ID 5 của họ.</p>
+    </div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ LAYER 2 ═══ -->
+  <section class="layer-section" id="l2">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l2);">L2</div>
+      </div>
+      <div class="layer-info">
+        <h2>EAV Metadata</h2>
+        <div class="prefix" style="color:var(--l2);">meta_* · per-site DB</div>
+        <p>Trái tim của hệ thống. Mọi "loại thực thể" đều là config trong layer này — thay thế các bảng hardcode <code style="color:var(--text-dim)">cc_retail_products / cc_edu_courses / cc_beauty_services</code>.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card" style="border-color:var(--blue);">
+        <div class="table-name" style="color:var(--blue);">meta_entity_definitions</div>
+        <div class="table-desc">Khai báo loại entity: product, course, service, booking_resource… Flags is_sellable, is_bookable, has_variants, has_inventory.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">entity_type</span>
+          <span class="col-chip">module_key</span>
+          <span class="col-chip json">config_json</span>
+        </div>
+      </div>
+      <div class="table-card" style="border-color:var(--blue);">
+        <div class="table-name" style="color:var(--blue);">meta_field_definitions</div>
+        <div class="table-desc">Field schema cho từng entity_type. field_type: string/text/integer/decimal/boolean/json/timestamp/media_ref/entity_ref.</div>
+        <div class="table-cols">
+          <span class="col-chip">entity_type</span>
+          <span class="col-chip">field_key</span>
+          <span class="col-chip">field_type</span>
+          <span class="col-chip json">validation_json</span>
+          <span class="col-chip json">options_json</span>
+        </div>
+      </div>
+      <div class="table-card" style="border-color:var(--blue);">
+        <div class="table-name" style="color:var(--blue);">meta_entities</div>
+        <div class="table-desc">Instance của mọi entity. 1 row = 1 sản phẩm / 1 khóa học / 1 dịch vụ. EAV root.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">entity_type</span>
+          <span class="col-chip">slug</span>
+          <span class="col-chip">status</span>
+        </div>
+      </div>
+      <div class="table-card" style="border-color:var(--blue);">
+        <div class="table-name" style="color:var(--blue);">meta_entity_values</div>
+        <div class="table-desc">EAV value store với typed columns — tránh cast toàn bộ là TEXT. Mỗi cột có index riêng.</div>
+        <div class="table-cols">
+          <span class="col-chip fk">entity_id FK</span>
+          <span class="col-chip">field_key</span>
+          <span class="col-chip">val_string</span>
+          <span class="col-chip">val_int</span>
+          <span class="col-chip">val_decimal</span>
+          <span class="col-chip json">val_json</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">meta_categories</div>
+        <div class="table-desc">Category instance với hierarchy + materialized path để query subtree nhanh. Mỗi ngành có config category riêng.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip fk">parent_id FK</span>
+          <span class="col-chip">path</span>
+          <span class="col-chip">depth</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">meta_action_definitions</div>
+        <div class="table-desc">Business action data-driven: place_order, confirm_booking, enroll_course, refund. Định nghĩa state machine qua from_states/to_state.</div>
+        <div class="table-cols">
+          <span class="col-chip">action_key</span>
+          <span class="col-chip json">from_states</span>
+          <span class="col-chip">to_state</span>
+          <span class="col-chip json">effects_json</span>
+          <span class="col-chip json">required_perms</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">meta_pricing_rules</div>
+        <div class="table-desc">Pricing rule tổng quát: base/tier/segment/promo/bundle. Override base price theo context mà không sửa entity.</div>
+        <div class="table-cols">
+          <span class="col-chip">rule_type</span>
+          <span class="col-chip json">condition_json</span>
+          <span class="col-chip">discount_type</span>
+          <span class="col-chip">priority</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept teal">
+      <h4>Tại sao typed columns thay vì một cột val TEXT?</h4>
+      <p>Nếu dùng 1 cột <code style="color:var(--teal)">val TEXT</code>, mọi số đều phải CAST, index trên số không hoạt động đúng, và query <code style="color:var(--teal)">WHERE val_decimal &gt; 100000 ORDER BY val_decimal</code> sẽ sai hoặc chậm. Typed columns (val_string, val_int, val_decimal, val_bool, val_json, val_ts) cho phép index đúng kiểu và filter/sort chính xác.</p>
+    </div>
+
+    <div class="code-block">
+<span class="c">-- Ví dụ: tạo 1 sản phẩm retail qua EAV</span>
+
+<span class="c">-- Bước 1: instance</span>
+<span class="kw">INSERT INTO</span> <span class="tb">meta_entities</span> (<span class="co">entity_type</span>, <span class="co">slug</span>, <span class="co">status</span>)
+<span class="kw">VALUES</span> (<span class="st">'product'</span>, <span class="st">'ao-thun-trang'</span>, <span class="st">'published'</span>);
+<span class="c">-- → id = 101</span>
+
+<span class="c">-- Bước 2: values</span>
+<span class="kw">INSERT INTO</span> <span class="tb">meta_entity_values</span>
+  (<span class="co">entity_id</span>, <span class="co">field_key</span>, <span class="co">val_string</span>, <span class="co">val_decimal</span>, <span class="co">val_int</span>) <span class="kw">VALUES</span>
+  (<span class="nu">101</span>, <span class="st">'title'</span>,      <span class="st">'Áo Thun Trắng'</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (<span class="nu">101</span>, <span class="st">'base_price'</span>, <span class="kw">NULL</span>, <span class="nu">150000.00</span>, <span class="kw">NULL</span>),
+  (<span class="nu">101</span>, <span class="st">'weight_gram'</span>,<span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="nu">200</span>);</div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ LAYER 3 ═══ -->
+  <section class="layer-section" id="l3">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l3);">L3</div>
+      </div>
+      <div class="layer-info">
+        <h2>Event Store</h2>
+        <div class="prefix" style="color:var(--l3);">es_* · per-site DB</div>
+        <p>Append-only. Không UPDATE, không DELETE. Mọi thay đổi state là một event. State hiện tại = tổng hợp tất cả event.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card" style="border-color:var(--l3);">
+        <div class="table-name" style="color:var(--l3);">es_events</div>
+        <div class="table-desc">Stream event append-only. Nguồn sự thật tuyệt đối. Có correlation_id và causation_id để trace luồng.</div>
+        <div class="table-cols">
+          <span class="col-chip pk">id PK</span>
+          <span class="col-chip">event_id UUID</span>
+          <span class="col-chip">event_name</span>
+          <span class="col-chip">aggregate_type</span>
+          <span class="col-chip">sequence_no</span>
+          <span class="col-chip json">payload</span>
+          <span class="col-chip">correlation_id</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">es_event_types</div>
+        <div class="table-desc">Registry tên event và JSON Schema của payload để validate khi ghi.</div>
+        <div class="table-cols">
+          <span class="col-chip">event_name</span>
+          <span class="col-chip">aggregate_type</span>
+          <span class="col-chip json">payload_schema</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">es_snapshots</div>
+        <div class="table-desc">Snapshot state tại một sequence_no. Tránh phải replay toàn bộ event khi rebuild projection.</div>
+        <div class="table-cols">
+          <span class="col-chip">aggregate_type</span>
+          <span class="col-chip">aggregate_id</span>
+          <span class="col-chip">sequence_no</span>
+          <span class="col-chip json">state_json</span>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">es_event_dlq</div>
+        <div class="table-desc">Dead letter queue — event handler thất bại. Ghi lỗi và số lần retry để xử lý sau.</div>
+        <div class="table-cols">
+          <span class="col-chip">event_id</span>
+          <span class="col-chip">handler</span>
+          <span class="col-chip">attempts</span>
+          <span class="col-chip">resolved_at</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept red">
+      <h4>correlation_id vs causation_id</h4>
+      <p><strong style="color:var(--text)">correlation_id</strong> — nhóm tất cả event trong 1 request/transaction. <strong style="color:var(--text)">causation_id</strong> — event nào gây ra event này. Ví dụ: 1 checkout sinh 3 event cùng correlation_id: OrderPlaced → PaymentCaptured (causation=OrderPlaced) → InventoryDecremented (causation=OrderPlaced).</p>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step">Customer đặt hàng</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step hi">es_events: OrderPlaced</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step hi">es_events: PaymentCaptured</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Event handlers</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">proj_* cập nhật</div>
+    </div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ LAYER 4 ═══ -->
+  <section class="layer-section" id="l4">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l4);">L4</div>
+      </div>
+      <div class="layer-info">
+        <h2>Commerce Core</h2>
+        <div class="prefix" style="color:var(--l4);">cc_* · per-site DB</div>
+        <p>Thin &amp; polymorphic. Không biết ngành cụ thể. Order items kết nối với bất kỳ entity nào qua <code style="color:var(--teal)">entity_type + entity_id</code>.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card">
+        <div class="table-name">cc_customers</div>
+        <div class="table-desc">Bridge iam_users + guest. user_id NULL = khách vãng lai.</div>
+        <div class="table-cols"><span class="col-chip pk">id PK</span><span class="col-chip fk">user_id FK</span><span class="col-chip">email</span><span class="col-chip">status</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_carts / cc_cart_items</div>
+        <div class="table-desc">Giỏ hàng polymorphic. item_type = entity_type trong meta. Không có FK về meta_entities — kết nối ở app layer.</div>
+        <div class="table-cols"><span class="col-chip fk">customer_id FK</span><span class="col-chip">entity_type</span><span class="col-chip">entity_id</span><span class="col-chip json">options_json</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_orders / cc_order_items</div>
+        <div class="table-desc">Đơn hàng polymorphic. Bán retail_variant, fnb_item, edu_course, beauty_service, booking_slot — đều qua 1 bảng.</div>
+        <div class="table-cols"><span class="col-chip pk">order_no UNIQUE</span><span class="col-chip">entity_type</span><span class="col-chip">entity_id</span><span class="col-chip">name_snapshot</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_payments</div>
+        <div class="table-desc">Thanh toán đa cổng: vnpay/momo/zalopay/stripe/cod. UNIQUE(gateway, txn_ref) chống double callback.</div>
+        <div class="table-cols"><span class="col-chip fk">order_id FK</span><span class="col-chip">gateway</span><span class="col-chip">txn_ref</span><span class="col-chip json">payload_json</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_inventory</div>
+        <div class="table-desc">Tồn kho tổng quát gắn với meta_entities.id. Không hardcode cho variant riêng từng ngành.</div>
+        <div class="table-cols"><span class="col-chip fk">entity_id FK</span><span class="col-chip">location_code</span><span class="col-chip">qty_on_hand</span><span class="col-chip">qty_reserved</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_booking_slots</div>
+        <div class="table-desc">Slot thời gian của resource (staff/room/table). booked_count + capacity chống overbooking ở DB layer.</div>
+        <div class="table-cols"><span class="col-chip fk">resource_id FK</span><span class="col-chip">starts_at</span><span class="col-chip">capacity</span><span class="col-chip">booked_count</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_coupons</div>
+        <div class="table-desc">Mã giảm giá: percent/fixed/free_ship. applies_to_json định nghĩa phạm vi áp dụng.</div>
+        <div class="table-cols"><span class="col-chip">code UNIQUE</span><span class="col-chip">type</span><span class="col-chip json">applies_to_json</span><span class="col-chip">usage_limit</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">cc_notifications</div>
+        <div class="table-desc">Queue thông báo đa kênh: email/sms/zalo/push. Ghi queued → xử lý async.</div>
+        <div class="table-cols"><span class="col-chip fk">customer_id FK</span><span class="col-chip">channel</span><span class="col-chip">template_key</span><span class="col-chip">status</span></div>
+      </div>
+    </div>
+
+    <div class="concept teal">
+      <h4>Polymorphic order items — điểm kết nối core ↔ ngành</h4>
+      <p>Tất cả ngành đều đi qua <code style="color:var(--teal)">cc_orders + cc_payments</code> dùng chung. Sự khác biệt nằm ở <code style="color:var(--teal)">entity_type</code>: <code style="color:var(--text-dim)">'product'</code> cho retail, <code style="color:var(--text-dim)">'fnb_item'</code> cho F&B, <code style="color:var(--text-dim)">'edu_course'</code> cho edu, <code style="color:var(--text-dim)">'beauty_service'</code> cho beauty. Không cần FK — ràng buộc ở app layer.</p>
+    </div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ LAYER 5 ═══ -->
+  <section class="layer-section" id="l5">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l5);">L5</div>
+      </div>
+      <div class="layer-info">
+        <h2>Projections</h2>
+        <div class="prefix" style="color:var(--l5);">proj_* · per-site DB</div>
+        <p>Read models tính từ event stream. Có thể DROP và rebuild bất kỳ lúc nào mà không mất dữ liệu — vì dữ liệu gốc luôn nằm trong <code style="color:var(--text-dim)">es_events</code>.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card">
+        <div class="table-name">proj_checkpoints</div>
+        <div class="table-desc">Tracking handler nào đã xử lý đến event_id nào. Đảm bảo không xử lý lại event đã qua.</div>
+        <div class="table-cols"><span class="col-chip pk">handler_name PK</span><span class="col-chip">last_event_id</span><span class="col-chip">last_sequence</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">proj_order_state</div>
+        <div class="table-desc">Trạng thái đơn hàng hiện tại, denormalized để đọc nhanh. Cập nhật mỗi khi có event liên quan.</div>
+        <div class="table-cols"><span class="col-chip pk">order_id PK</span><span class="col-chip">status</span><span class="col-chip">grand_total</span><span class="col-chip">payment_status</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">proj_entity_published</div>
+        <div class="table-desc">Read model cho listing/search. search_text denormalized cho FULLTEXT. Thay thế Elasticsearch cho site nhỏ/vừa.</div>
+        <div class="table-cols"><span class="col-chip pk">entity_id PK</span><span class="col-chip">title</span><span class="col-chip">price</span><span class="col-chip">search_text FULLTEXT</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">proj_slot_availability</div>
+        <div class="table-desc">Slot còn trống. Cột <code style="color:var(--teal)">available</code> là GENERATED ALWAYS AS (capacity - booked_count) — MySQL tự tính.</div>
+        <div class="table-cols"><span class="col-chip pk">slot_id PK</span><span class="col-chip">capacity</span><span class="col-chip">booked_count</span><span class="col-chip" style="color:var(--teal)">available GENERATED</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">proj_student_enrollments</div>
+        <div class="table-desc">Học viên đang học gì, tiến độ bao nhiêu phần trăm, đã hoàn thành chưa.</div>
+        <div class="table-cols"><span class="col-chip fk">customer_id</span><span class="col-chip">entity_type</span><span class="col-chip">progress</span><span class="col-chip">completed_at</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">proj_inventory_state</div>
+        <div class="table-desc">Tồn kho hiện tại tính từ inventory movement events. qty_available = on_hand - reserved.</div>
+        <div class="table-cols"><span class="col-chip">entity_id</span><span class="col-chip">location_code</span><span class="col-chip">qty_available</span><span class="col-chip">qty_reserved</span></div>
+      </div>
+    </div>
+
+    <div class="concept">
+      <h4>Tại sao tách Projections khỏi Core?</h4>
+      <p>Khi cần thêm một báo cáo mới (ví dụ: doanh thu theo ngày), chỉ cần tạo bảng <code style="color:var(--teal)">proj_revenue_by_day</code> mới rồi replay toàn bộ <code style="color:var(--teal)">es_events</code> từ đầu vào bảng đó — không ảnh hưởng production, không thay đổi schema core.</p>
+    </div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ LAYER 6 ═══ -->
+  <section class="layer-section" id="l6">
+    <div class="layer-header">
+      <div class="layer-badge">
+        <span class="layer-num">LAYER</span>
+        <div class="layer-icon" style="background:var(--l6);">L6</div>
+      </div>
+      <div class="layer-info">
+        <h2>Builder Link</h2>
+        <div class="prefix" style="color:var(--l6);">bldr_* · per-site DB</div>
+        <p>Cầu nối giữa WordPress / Elementor content và data layer. Template không cần viết code PHP — chỉ cần config binding.</p>
+      </div>
+    </div>
+
+    <div class="table-grid">
+      <div class="table-card">
+        <div class="table-name">bldr_template_instance</div>
+        <div class="table-desc">Template nào đang chạy trên site, version nào, manifest đầy đủ. Ghi lại lúc install.</div>
+        <div class="table-cols"><span class="col-chip pk">id PK</span><span class="col-chip">template_code</span><span class="col-chip">version</span><span class="col-chip json">manifest_json</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-name">bldr_bindings</div>
+        <div class="table-desc">WP page/block ID → data query. Một Elementor block đọc binding này để biết lấy dữ liệu gì, filter/sort thế nào.</div>
+        <div class="table-cols"><span class="col-chip">wp_object_type</span><span class="col-chip">wp_object_id</span><span class="col-chip">binding_key</span><span class="col-chip json">query_json</span></div>
+      </div>
+    </div>
+
+    <div class="code-block">
+<span class="c">-- Trang "Sản phẩm nổi bật" WP (page_id=15) hiển thị 8 sản phẩm</span>
+<span class="kw">INSERT INTO</span> <span class="tb">bldr_bindings</span> <span class="kw">VALUES</span> (
+  <span class="co">wp_object_type</span> = <span class="st">'page'</span>,
+  <span class="co">wp_object_id</span>   = <span class="nu">15</span>,
+  <span class="co">binding_key</span>    = <span class="st">'product_list'</span>,
+  <span class="co">source_module</span>  = <span class="st">'retail'</span>,
+  <span class="co">entity_type</span>    = <span class="st">'product'</span>,
+  <span class="co">query_json</span>     = <span class="st">'{"filter":{"status":"published"},"sort":{"field":"price","dir":"asc"},"limit":8}'</span>
+);
+<span class="c">-- → WP block đọc binding → gọi API → trả data → render</span>
+<span class="c">-- → Template không hardcode query, không cần code PHP</span></div>
+  </section>
+
+  <hr>
+
+  <!-- ═══ INDUSTRIES ═══ -->
+  <section class="layer-section" id="industries">
+    <div style="margin-bottom:24px;">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'JB',monospace;margin-bottom:8px;">Seed data</div>
+      <h2 style="font-size:21px;font-weight:700;">Entity Types theo ngành</h2>
+      <p style="font-size:14px;color:var(--text-dim);margin-top:8px;">Được seed vào <code style="color:var(--teal)">meta_entity_definitions</code> khi provisioning site.</p>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>entity_type</th>
+            <th>module</th>
+            <th>Tên hiển thị</th>
+            <th>sellable</th>
+            <th>bookable</th>
+            <th>variants</th>
+            <th>inventory</th>
+            <th>recipe</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">product</td><td class="mono" style="color:var(--l0)">retail</td><td>Sản phẩm</td><td style="color:var(--teal)">✓</td><td>—</td><td style="color:var(--teal)">✓</td><td style="color:var(--teal)">✓</td><td>—</td></tr>
+          <tr><td class="mono">product_variant</td><td class="mono" style="color:var(--l0)">retail</td><td>Biến thể sản phẩm</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td style="color:var(--teal)">✓</td><td>—</td></tr>
+          <tr><td class="mono">fnb_item</td><td class="mono" style="color:var(--teal)">fnb</td><td>Món F&amp;B</td><td style="color:var(--teal)">✓</td><td>—</td><td style="color:var(--teal)">✓</td><td style="color:var(--teal)">✓</td><td style="color:var(--teal)">✓</td></tr>
+          <tr><td class="mono">beauty_service</td><td class="mono" style="color:var(--l1)">beauty</td><td>Dịch vụ làm đẹp</td><td style="color:var(--teal)">✓</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td class="mono">beauty_staff</td><td class="mono" style="color:var(--l1)">beauty</td><td>Nhân viên</td><td>—</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td class="mono">edu_course</td><td class="mono" style="color:var(--l5)">edu</td><td>Khóa học</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td class="mono">edu_exam</td><td class="mono" style="color:var(--l5)">edu</td><td>Kỳ thi</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td class="mono">edu_instructor</td><td class="mono" style="color:var(--l5)">edu</td><td>Giảng viên / Gia sư</td><td>—</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td class="mono">booking_resource</td><td class="mono" style="color:var(--l6)">booking</td><td>Tài nguyên đặt lịch</td><td>—</td><td style="color:var(--teal)">✓</td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ── ERD Diagram (Spaced Layout) ──
+  (function() {
+    const canvas = document.getElementById('erd-canvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const W = 1800, H = 1800;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = '#0A0F1E';
+    ctx.fillRect(0, 0, W, H);
+
+    // Store table positions for relationship lines
+    const tablePositions = {};
+
+
+    // Helper: draw table box và lưu vị trí
+    function drawTable(x, y, w, h, name, color, fields) {
+      tablePositions[name] = { x, y, w, h, cx: x + w/2, cy: y + h/2 };
+
+      // Header
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, 28);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(name, x + 8, y + 18);
+
+      // Body
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(x, y + 28, w, h - 28);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+
+      // Fields
+      let ty = y + 43;
+      fields.forEach((f, i) => {
+        if (i > 0) ty += 16;
+        ctx.fillStyle = f.pk ? color : '#9AAAC4';
+        ctx.font = f.pk ? 'bold 10px monospace' : '10px monospace';
+        ctx.fillText(f.text, x + 10, ty);
+      });
+    }
+
+    // Helper: draw simple FK line với crow's foot — FIX VERSION
+    function drawFKRelation(fromTable, toTable, style = 'solid', label = '') {
+      const f = tablePositions[fromTable];
+      const t = tablePositions[toTable];
+
+      if (!f || !t) return;
+
+      const lineColor = style === 'solid' ? '#00C9A7' : '#E74C3C';
+
+      // Start từ center của from table, tới center của to table
+      let x1 = f.cx, y1 = f.cy;
+      let x2 = t.cx, y2 = t.cy;
+
+      // Tìm edge point trên from table
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist > 0) {
+        const ratio = (Math.max(f.w, f.h) / 2) / dist;
+        x1 = f.cx + dx * ratio;
+        y1 = f.cy + dy * ratio;
+
+        // Tìm edge point trên to table
+        const ratio2 = (Math.max(t.w, t.h) / 2) / dist;
+        x2 = t.cx - dx * ratio2;
+        y2 = t.cy - dy * ratio2;
+      }
+
+      // Draw line
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 1.5;
+
+      if (style === 'dashed') {
+        ctx.setLineDash([5, 3]);
+      }
+
+      // Curved path
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      const perpDx = -dy / dist * 30;
+      const perpDy = dx / dist * 30;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(midX + perpDx, midY + perpDy, x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Circle ở target (1-side)
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x2, y2, 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crow's foot ở source (N-side)
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 1.2;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+
+      // Main line của foot
+      ctx.beginPath();
+      ctx.moveTo(x1 - Math.cos(angle) * 6, y1 - Math.sin(angle) * 6);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      // 3 prongs
+      const perpAngle = angle + Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(x1 - Math.cos(angle) * 8 - Math.cos(perpAngle) * 4,
+                 y1 - Math.sin(angle) * 8 - Math.sin(perpAngle) * 4);
+      ctx.lineTo(x1 - Math.cos(angle) * 8, y1 - Math.sin(angle) * 8);
+      ctx.lineTo(x1 - Math.cos(angle) * 8 + Math.cos(perpAngle) * 4,
+                 y1 - Math.sin(angle) * 8 + Math.sin(perpAngle) * 4);
+      ctx.stroke();
+
+      // Label
+      if (label) {
+        ctx.fillStyle = '#9AAAC4';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, midX + perpDx, midY + perpDy - 10);
+      }
+    }
+
+    // ═══ L0: Control Plane (margick_control DB) ═══
+    const l0Color = '#F5A623';
+    drawTable(40, 40, 340, 200, 'ctrl_plans (L0)', l0Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'code: string UNIQUE' },
+      { text: 'price_monthly: decimal' },
+      { text: 'limits_json: JSON' },
+      { text: 'features_json: JSON' }
+    ]);
+
+    drawTable(40, 260, 340, 180, 'ctrl_tenants (L0)', l0Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'slug: string UNIQUE' },
+      { text: 'db_dsn: string' },
+      { text: 'industry_main: string' },
+      { text: 'plan_id FK' }
+    ]);
+
+    drawTable(410, 40, 340, 220, 'ctrl_module_catalog (L0)', l0Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'module_key: string UNIQUE' },
+      { text: 'depends_on: JSON' },
+      { text: 'migrations_uri: string' },
+      { text: 'schema_hash: string' }
+    ]);
+
+    drawTable(410, 280, 340, 160, 'ctrl_migrations_ledger (L0)', l0Color, [
+      { pk: true, text: '🔑 (tenant_id, module_key, version)' },
+      { text: 'tenant_id FK' },
+      { text: 'status: string' },
+      { text: 'applied_at: timestamp' }
+    ]);
+
+    // ═══ L1: Identity/RBAC (per-site DB) ═══
+    const l1Color = '#9B59B6';
+    drawTable(40, 500, 340, 180, 'iam_users (L1)', l1Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'keycloak_sub: UUID' },
+      { text: 'keycloak_realm: string' },
+      { text: 'wp_user_id: int' }
+    ]);
+
+    drawTable(410, 500, 340, 180, 'iam_roles (L1)', l1Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'code: string' },
+      { text: 'scope: string' },
+      { text: 'description: text' }
+    ]);
+
+    drawTable(780, 500, 340, 180, 'iam_user_roles (L1)', l1Color, [
+      { pk: true, text: '🔑 (user_id, role_id)' },
+      { text: 'user_id FK' },
+      { text: 'role_id FK' },
+      { text: 'context_type: string' }
+    ]);
+
+    drawTable(1150, 500, 340, 140, 'iam_permissions (L1)', l1Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'code: string' },
+      { text: 'resource_type: string' }
+    ]);
+
+    // ═══ L2: EAV Metadata ═══
+    const l2Color = '#2D6BE4';
+    drawTable(40, 780, 340, 200, 'meta_entity_definitions (L2)', l2Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'entity_type: string UNIQUE' },
+      { text: 'module_key: string' },
+      { text: 'is_sellable: boolean' },
+      { text: 'config_json: JSON' }
+    ]);
+
+    drawTable(410, 780, 340, 220, 'meta_entities (L2)', l2Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'entity_type: string FK' },
+      { text: 'slug: string UNIQUE' },
+      { text: 'status: string' },
+      { text: 'created_at: timestamp' },
+      { text: 'updated_at: timestamp' }
+    ]);
+
+    drawTable(780, 780, 360, 240, 'meta_entity_values (L2)', l2Color, [
+      { pk: true, text: '🔑 (entity_id, field_key)' },
+      { text: 'entity_id FK' },
+      { text: 'field_key: string' },
+      { text: 'val_string: text' },
+      { text: 'val_int: int' },
+      { text: 'val_decimal: decimal' },
+      { text: 'val_json: JSON' },
+      { text: 'val_ts: timestamp' }
+    ]);
+
+    drawTable(40, 1020, 340, 160, 'meta_categories (L2)', l2Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'parent_id FK (self)' },
+      { text: 'path: string UNIQUE' },
+      { text: 'depth: int' }
+    ]);
+
+    drawTable(410, 1020, 340, 180, 'meta_action_definitions (L2)', l2Color, [
+      { pk: true, text: '🔑 action_key PK' },
+      { text: 'entity_type: string' },
+      { text: 'from_states: JSON' },
+      { text: 'to_state: string' },
+      { text: 'effects_json: JSON' }
+    ]);
+
+    drawTable(780, 1020, 360, 160, 'meta_field_definitions (L2)', l2Color, [
+      { pk: true, text: '🔑 (entity_type, field_key)' },
+      { text: 'field_type: enum' },
+      { text: 'validation_json: JSON' },
+      { text: 'is_required: boolean' }
+    ]);
+
+    drawTable(1200, 780, 320, 140, 'meta_pricing_rules (L2)', l2Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'entity_type: string' },
+      { text: 'rule_type: string' },
+      { text: 'priority: int' }
+    ]);
+
+    // ═══ L3: Event Store ═══
+    const l3Color = '#E74C3C';
+    drawTable(40, 1200, 360, 200, 'es_events (L3)', l3Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'event_id: UUID' },
+      { text: 'event_name: string' },
+      { text: 'aggregate_id: int' },
+      { text: 'correlation_id: UUID' },
+      { text: 'payload: JSON' }
+    ]);
+
+    drawTable(430, 1200, 300, 140, 'es_event_types (L3)', l3Color, [
+      { pk: true, text: '🔑 event_name PK' },
+      { text: 'aggregate_type: string' },
+      { text: 'payload_schema: JSON' }
+    ]);
+
+    drawTable(770, 1200, 300, 120, 'es_snapshots (L3)', l3Color, [
+      { pk: true, text: '🔑 aggregate_type' },
+      { text: 'sequence_no: int' },
+      { text: 'state_json: JSON' }
+    ]);
+
+    // ═══ L4: Commerce Core ═══
+    const l4Color = '#00C9A7';
+    drawTable(1100, 1050, 320, 120, 'cc_customers (L4)', l4Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'user_id FK' },
+      { text: 'email: string' },
+      { text: 'status: string' }
+    ]);
+
+    drawTable(1100, 1200, 320, 140, 'cc_orders (L4)', l4Color, [
+      { pk: true, text: '🔑 id PK' },
+      { text: 'customer_id FK' },
+      { text: 'entity_type: string' },
+      { text: 'entity_id: int' }
+    ]);
+
+    // ═══ DRAW ALL RELATIONSHIPS ═══
+    const allRelations = [
+      ['ctrl_plans (L0)', 'ctrl_tenants (L0)', 'solid', 'plan_id'],
+      ['iam_users (L1)', 'iam_user_roles (L1)', 'solid', 'user_id'],
+      ['iam_roles (L1)', 'iam_user_roles (L1)', 'solid', 'role_id'],
+      ['meta_entities (L2)', 'meta_entity_values (L2)', 'solid', 'entity_id'],
+      ['meta_categories (L2)', 'meta_categories (L2)', 'dashed', 'parent_id'],
+      ['es_events (L3)', 'es_event_types (L3)', 'dashed', 'event_name'],
+      ['cc_customers (L4)', 'cc_orders (L4)', 'solid', 'customer_id'],
+      ['cc_customers (L4)', 'iam_users (L1)', 'dashed', 'user_id'],
+      ['cc_orders (L4)', 'meta_entities (L2)', 'dashed', 'entity_ref']
+    ];
+
+    allRelations.forEach(([from, to, style, label]) => {
+      if (tablePositions[from] && tablePositions[to]) {
+        drawFKRelation(from, to, style, label);
+      }
+    });
+
+    // ═══ L5: Projections ═══
+    const l5Color = '#27AE60';
+    ctx.fillStyle = l5Color;
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('L5: Projections (Read Models)', 40, 1360);
+    ctx.font = '10px monospace';
+    ctx.fillText('proj_order_state  •  proj_entity_published  •  proj_inventory_state', 40, 1375);
+
+    // ═══ L6: Builder Link ═══
+    const l6Color = '#E67E22';
+    ctx.fillStyle = l6Color;
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('L6: Builder Link', 550, 1360);
+    ctx.font = '10px monospace';
+    ctx.fillText('bldr_template_instance  •  bldr_bindings (WP ↔ data)', 550, 1375);
+
+    // ═══ Legend ═══
+    ctx.fillStyle = '#1A2340';
+    ctx.strokeStyle = '#243052';
+    ctx.lineWidth = 1;
+    ctx.fillRect(40, 1300, 1520, 45);
+    ctx.strokeRect(40, 1300, 1520, 45);
+
+    ctx.fillStyle = '#E8EEFF';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('Legend:', 50, 1318);
+
+    ctx.font = '9px monospace';
+    ctx.fillStyle = '#00C9A7';
+    ctx.fillText('━━➤ 1:N FK', 130, 1318);
+    ctx.fillStyle = '#E74C3C';
+    ctx.fillText('┈┈➤ Self-Ref / Polymorphic', 220, 1318);
+    ctx.fillStyle = '#E8EEFF';
+    ctx.fillText('• 🔑 PK', 420, 1318);
+    ctx.fillText('• ◆ Keycloak-aware', 520, 1318);
+    ctx.fillText('• ★ Logic generalization', 740, 1318);
+    ctx.fillText('• ◀▶ Crow\'s foot notation (1:N)', 1000, 1318);
+
+    ctx.fillStyle = '#9AAAC4';
+    ctx.font = '9px monospace';
+    ctx.fillText('Drawn connections: L0→L1→L2→L3→L4 layers + cross-layer relations', 50, 1335);
+  })();
+
+  // ── Canvas architecture diagram ──
+  (function() {
+    const c = document.getElementById('arch');
+    const ctx = c.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const W = 820, H = 320;
+    c.width = W * dpr; c.height = H * dpr;
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+    ctx.scale(dpr, dpr);
+
+    const layers = [
+      { id:'L0', label:'ctrl_*', name:'Control Plane',  color:'#F5A623', x:50,  y:30,  w:130, h:52, db:'margick_control' },
+    ];
+    const siteBoxes = [
+      { id:'L1', label:'iam_*',  name:'Identity',      color:'#9B59B6', x:40,  y:148 },
+      { id:'L2', label:'meta_*', name:'EAV Metadata',  color:'#2D6BE4', x:175, y:148 },
+      { id:'L3', label:'es_*',   name:'Event Store',   color:'#E74C3C', x:310, y:148 },
+      { id:'L4', label:'cc_*',   name:'Commerce Core', color:'#00C9A7', x:445, y:148 },
+      { id:'L5', label:'proj_*', name:'Projections',   color:'#27AE60', x:580, y:148 },
+      { id:'L6', label:'bldr_*', name:'Builder Link',  color:'#E67E22', x:715, y:148 },
+    ];
+
+    const BW = 120, BH = 60;
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.lineTo(x+w-r, y);
+      ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+      ctx.lineTo(x+w, y+h-r);
+      ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+      ctx.lineTo(x+r, y+h);
+      ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+      ctx.lineTo(x, y+r);
+      ctx.quadraticCurveTo(x, y, x+r, y);
+      ctx.closePath();
+    }
+
+    function drawBox(b, small) {
+      const bw = small ? BW : 130, bh = small ? BH : 52;
+      // shadow glow
+      ctx.save();
+      ctx.shadowColor = b.color;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#111827';
+      roundRect(b.x, b.y, bw, bh, 6);
+      ctx.fill();
+      ctx.restore();
+      // border
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.5;
+      roundRect(b.x, b.y, bw, bh, 6);
+      ctx.stroke();
+      // left accent
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.rect(b.x, b.y+8, 3, bh-16);
+      ctx.fill();
+      // id badge
+      ctx.fillStyle = b.color;
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(b.id, b.x+12, b.y+18);
+      // label
+      ctx.fillStyle = '#E8EEFF';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(b.label, b.x+12, b.y+33);
+      // name
+      ctx.fillStyle = '#6B7A99';
+      ctx.font = '9.5px sans-serif';
+      ctx.fillText(b.name, b.x+12, b.y+46);
+    }
+
+    // per-site DB wrapper
+    ctx.fillStyle = '#1A2340';
+    roundRect(20, 120, W-40, 220, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#243052';
+    ctx.lineWidth = 1;
+    roundRect(20, 120, W-40, 220, 8);
+    ctx.stroke();
+
+    ctx.fillStyle = '#6B7A99';
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('margick_site_<tenant>', 32, 138);
+
+    // control plane box
+    ctx.fillStyle = '#1A2340';
+    roundRect(50, 20, 200, 52, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#F5A623';
+    ctx.lineWidth = 1.5;
+    roundRect(50, 20, 200, 52, 8);
+    ctx.stroke();
+    ctx.fillStyle = '#F5A623';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('L0  ctrl_*', 65, 39);
+    ctx.fillStyle = '#E8EEFF';
+    ctx.font = '10px sans-serif';
+    ctx.fillText('Control Plane', 65, 55);
+    ctx.fillStyle = '#6B7A99';
+    ctx.font = '8.5px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('margick_control', 240, 62);
+
+    // arrow L0 → site
+    ctx.strokeStyle = '#F5A623';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(150, 72);
+    ctx.lineTo(150, 120);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // arrowhead
+    ctx.fillStyle = '#F5A623';
+    ctx.beginPath();
+    ctx.moveTo(150, 122);
+    ctx.lineTo(145, 114);
+    ctx.lineTo(155, 114);
+    ctx.closePath();
+    ctx.fill();
+
+    // label on arrow
+    ctx.fillStyle = '#6B7A99';
+    ctx.font = '8.5px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('provisioning', 154, 100);
+
+    // site layer boxes
+    siteBoxes.forEach(b => {
+      const bx = b.x, by = b.y;
+      // box
+      ctx.fillStyle = '#111827';
+      roundRect(bx, by, BW, BH, 5);
+      ctx.fill();
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.2;
+      roundRect(bx, by, BW, BH, 5);
+      ctx.stroke();
+      // accent
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.rect(bx, by+6, 2.5, BH-12); ctx.fill();
+      // id
+      ctx.fillStyle = b.color;
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(b.id, bx+10, by+17);
+      // label
+      ctx.fillStyle = '#E8EEFF';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(b.label, bx+10, by+31);
+      // name
+      ctx.fillStyle = '#6B7A99';
+      ctx.font = '9px sans-serif';
+      ctx.fillText(b.name, bx+10, by+46);
+    });
+
+    // horizontal connector
+    const cy = 148 + BH + 20;
+    ctx.strokeStyle = '#243052';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(40 + BW/2, 148 + BH);
+    siteBoxes.forEach(b => {
+      ctx.lineTo(b.x + BW/2, b.y + BH);
+    });
+    ctx.stroke();
+
+    // es_events → proj arrows
+    ctx.strokeStyle = '#E74C3C';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ctx.moveTo(310 + BW/2, 148 + BH);
+    ctx.lineTo(310 + BW/2, cy);
+    ctx.lineTo(580 + BW/2, cy);
+    ctx.lineTo(580 + BW/2, 148 + BH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#27AE60';
+    ctx.beginPath();
+    ctx.moveTo(580 + BW/2, 208 + BH - 12);
+    ctx.lineTo(575 + BW/2, 208 + BH - 20);
+    ctx.lineTo(585 + BW/2, 208 + BH - 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#E74C3C';
+    ctx.font = '8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('event handlers', 463, cy + 12);
+
+    // cc → es arrow
+    ctx.strokeStyle = '#00C9A7';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ctx.moveTo(445 + BW/2, 148 + 12);
+    ctx.lineTo(370 + BW/2, 148 + 12);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#00C9A7';
+    ctx.beginPath();
+    ctx.moveTo(370 + BW/2, 148 + 12);
+    ctx.lineTo(375 + BW/2, 148 + 7);
+    ctx.lineTo(375 + BW/2, 148 + 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#6B7A99';
+    ctx.font = '7.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('emit events', 430, 148 + 8);
+
+  })();
+
+  // ── Active nav on scroll ──
+  const sections = document.querySelectorAll('section[id], div[id]');
+  const links = document.querySelectorAll('nav a');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector('nav a[href="#'+e.target.id+'"]');
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { threshold: 0.3 });
+  sections.forEach(s => obs.observe(s));
+</script>
